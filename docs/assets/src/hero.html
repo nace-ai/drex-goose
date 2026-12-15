@@ -1,0 +1,311 @@
+<!doctype html>
+<!--
+  The README hero: the Nace header, then an agent session in Goose where the model calls drex_decide and Drex
+  answers. record_hero.py renders it to docs/assets/hero-{dark,light}.gif. Open it in a browser to watch it loop
+  (?theme=light for the light one, &t=<seconds> for one still frame).
+
+  The session is scripted. Drex's numbers are a real drex-latest response to this request (14 Dec 2026); change them
+  together with the request.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #12120f; --grid: rgba(255, 255, 255, 0.035); --text: #eeede6; --muted: #a09f97; --faint: #3a3934;
+    --accent: #2fe0b0; --accent-bg: rgba(47, 224, 176, 0.08); --card: #191915; --line: #2d2d28; --edge: #34342e;
+    --chip: #1c1c18; --term: #0d0d0b; --logo: url(../nace-logo-white.svg);
+  }
+  .light {
+    --bg: #faf9f5; --grid: rgba(0, 0, 0, 0.045); --text: #151512; --muted: #5a5952; --faint: #e4e2da;
+    --accent: #0c9c78; --accent-bg: rgba(12, 156, 120, 0.07); --card: #ffffff; --line: #e0ded5; --edge: #d3d1c7;
+    --chip: #f3f2ec; --term: #fdfcf9; --logo: url(../nace-logo-black.svg);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 700px; overflow: hidden; }  /* height: fitted to the content below */
+  body {
+    background: var(--bg); color: var(--text); position: relative;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 60px 60px; background-position: -1px -1px;
+    font-family: -apple-system, "Helvetica Neue", sans-serif;
+  }
+  .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  .abs { position: absolute; }
+
+  .brand { left: 56px; top: 36px; display: flex; align-items: center; gap: 12px; font-size: 15px; letter-spacing: 0.18em; color: var(--muted); }
+  .cube { width: 32px; height: 34px; background: var(--logo) center / contain no-repeat; }
+  h1 { left: 52px; top: 76px; font-family: ui-serif, "New York", Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .tag { left: 56px; top: 152px; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { left: 790px; top: 66px; width: 354px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+  .chips { left: 790px; top: 152px; display: flex; gap: 8px; white-space: nowrap; }
+  .chip { font-size: 12px; padding: 5px 9px; border: 1px solid var(--line); background: var(--chip); border-radius: 4px; }
+
+  .term { left: 56px; top: 206px; width: 620px; border: 1px solid var(--line); background: var(--term); border-radius: 10px; overflow: hidden; }
+  .term .bar { height: 32px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--card); }
+  .term .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--edge); }
+  .term .title { margin-left: 10px; font-size: 12px; color: var(--muted); }
+  .term .body { padding: 16px 18px; font-size: 13px; line-height: 1.55; }
+  .line { white-space: pre-wrap; }
+  .prompt { color: var(--text); }
+  .prompt .p { color: var(--accent); }
+  .call { margin-top: 12px; border: 1px solid var(--edge); border-radius: 6px; padding: 9px 12px; }
+  .call .head { color: var(--accent); font-weight: 600; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .call .head .tick { display: inline-block; width: 1.2em; }
+  .arg { display: grid; grid-template-columns: 92px 60px 1fr; color: var(--muted); white-space: nowrap; }
+  .arg .k { color: var(--text); }
+  .arg .v { overflow: hidden; text-overflow: ellipsis; }
+  .arg.state .v { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; grid-column: 2 / 4; }
+  .result { margin-top: 10px; color: var(--muted); }
+  .result b { color: var(--accent); font-weight: 600; }
+  .reply { margin-top: 10px; }
+  .reply .p { color: var(--muted); }
+  .caret { display: inline-block; width: 7px; height: 15px; background: var(--accent); vertical-align: -2px; margin-left: 1px; }
+
+  .panel { left: 700px; top: 206px; width: 444px; border: 1px solid var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 14px 18px; }
+  .panel { padding-bottom: 18px; }
+  .panel .top { display: flex; align-items: flex-end; justify-content: space-between; height: 46px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .panel .who { font-size: 13px; font-weight: 600; }
+  .panel .who span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .dino rect { fill: var(--accent); }
+  .dino rect.eye { fill: var(--bg); }
+  .q { margin-top: 12px; }
+  .q .qh { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .q .qh .id { font-weight: 600; }
+  .q .qh .ty { color: var(--muted); }
+  .opt { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 10px; height: 19px; font-size: 12px; color: var(--muted); }
+  .opt .track { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .opt .fill { height: 100%; width: 0; background: var(--muted); border-radius: 4px; }
+  .opt .num { text-align: right; }
+  .opt.win { color: var(--text); font-weight: 600; }
+  .opt.win .fill { background: var(--accent); }
+  .wait { margin-top: 18px; font-size: 12px; color: var(--muted); }
+
+  .foot { left: 56px; width: 1088px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .foot b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="abs brand mono"><div class="cube"></div>NACE.AI</div>
+  <h1 class="abs" id="title"></h1>
+  <div class="abs tag">Decisions your agent can branch on.</div>
+  <div class="abs sub" id="sub"></div>
+  <div class="abs chips mono" id="chips"></div>
+
+  <div class="abs term mono">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title" id="host"></span></div>
+    <div class="body">
+      <div class="line prompt"><span class="p" id="pp"></span><span id="prompt"></span><span class="caret" id="c1"></span></div>
+      <div class="call" id="call">
+        <div class="head"><span class="tick" id="tick"></span><span id="callhead"></span></div>
+        <div id="args"></div>
+      </div>
+      <div class="line result" id="result"></div>
+      <div class="line reply" id="replybox"><span class="p" id="rp"></span><span id="reply"></span><span class="caret" id="c2"></span></div>
+    </div>
+  </div>
+
+  <div class="abs panel">
+    <div class="top">
+      <div class="who">Drex<span id="model"></span></div>
+      <div class="dino" id="dino"></div>
+    </div>
+    <div class="wait mono" id="wait"></div>
+    <div id="answers"></div>
+  </div>
+
+  <div class="abs foot"><span class="mono" id="install"></span><span id="footnote"></span></div>
+
+<script>
+const CONFIG = {
+  "host": "Goose",
+  "window": "goose",
+  "promptMark": "( O)> ",
+  "replyMark": "",
+  "callHead": "drex_decide drex",
+  "sub": "One tool, drex_decide: the model asks Drex a typed question mid-task and gets a probability for every option.",
+  "chips": [
+    "extension",
+    "npm",
+    "stdio MCP",
+    "zero deps"
+  ],
+  "prompt": "Prod migration 0042 failed halfway. What now, and how bad is it?",
+  "state": "Deploy log: migration 0042 failed halfway on prod, 3 of 7 tables altered, writes are erroring for 12% of requests.",
+  "questions": [
+    {
+      "id": "next_action",
+      "type": "choice",
+      "choice": "page",
+      "options": [
+        [
+          "retry",
+          0.0033293453284936082
+        ],
+        [
+          "rollback",
+          0.31670007780653125
+        ],
+        [
+          "page",
+          0.6799705768649752
+        ]
+      ]
+    },
+    {
+      "id": "severity",
+      "type": "score",
+      "score": 2.5809653671873227,
+      "level": "critical",
+      "options": [
+        [
+          "low",
+          0.0019000169801648256
+        ],
+        [
+          "medium",
+          0.01826083166595494
+        ],
+        [
+          "high",
+          0.3768129185402726
+        ],
+        [
+          "critical",
+          0.6030262328136076
+        ]
+      ]
+    }
+  ],
+  "summary": "next_action: choice page (0.520) | severity: score 2.58 (critical)",
+  "reply": "Page the on-call DBA (0.68). Severity is critical (2.58).",
+  "ms": 196.3,
+  "request_id": "req_8008ee338131d4e59e4e3ef2f4fc9057",
+  "install": "npx -y @nace-ai/drex-goose     (goose configure → Add Extension)",
+  "model": "drex-max-v2",
+  "footnote": "Scripted session; Drex's numbers are a real response."
+};
+
+// Drex, in pixels ('#' body, 'e' eye): the T-rex from drexbite's hero, standing, mouth shut or open.
+const HEAD = {
+  shut: ["..............#########.", ".............##e########", ".............###########", ".............###########",
+         ".............######.....", ".............#########..", "#...........######......", "#..........########....."],
+  open: ["..............#########.", ".............##e########", ".............###########", ".............###########",
+         ".............####.#.#.#.", ".............###........", "#...........####.#.#.#..", "#..........##########..."],
+};
+const BODY = ["##........##########....", "###......###########.#..", "####...##############...", ".##################.....",
+              "..################......", "...##############.......", "....############........", ".....#########.........."];
+const LEGS = ["......###..###..........", "......##....##..........", "......##....##..........", "......###...###........."];
+const U = 1.8;
+
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (p) => 1 - Math.pow(1 - p, 3);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+if (new URLSearchParams(location.search).get("theme") === "light") document.body.classList.add("light");
+$("title").innerHTML = `Drex for <em>${esc(CONFIG.host)}</em>`;
+$("sub").textContent = CONFIG.sub;
+$("chips").innerHTML = CONFIG.chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+$("host").textContent = CONFIG.window;
+$("pp").textContent = CONFIG.promptMark;
+$("rp").textContent = CONFIG.replyMark;
+$("callhead").textContent = CONFIG.callHead;
+$("model").textContent = `${CONFIG.model} · real response`;
+$("install").innerHTML = `<b>$</b> ${esc(CONFIG.install)}`;
+$("footnote").textContent = CONFIG.footnote;
+
+function pixels(rows, y0, cls) {
+  let out = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === "#") out += `<rect x="${x}" y="${y + y0}" width="1.02" height="1.02"/>`;
+    if (c === "e") out += `<rect class="eye" x="${x}" y="${y + y0}" width="1" height="1"/>`;
+  }));
+  return `<g class="${cls}">${out}</g>`;
+}
+$("dino").innerHTML = `<svg viewBox="0 0 24 20" width="${24 * U}" height="${20 * U}" shape-rendering="crispEdges">` +
+  pixels(HEAD.shut, 0, "shut") + pixels(HEAD.open, 0, "open") + pixels(BODY, 8, "") + pixels(LEGS, 16, "") + `</svg>`;
+const shut = document.querySelector(".dino .shut"), open = document.querySelector(".dino .open");
+
+// The call's arguments, as the terminal shows them.
+const args = [`<div class="arg state"><span class="k">state</span><span class="v">${esc(CONFIG.state)}</span></div>`];
+for (const q of CONFIG.questions) {
+  const what = q.type === "noul" ? q.instructions : q.type === "choice" ? q.options.map((o) => o[0]).join(" · ") : q.options.map((o) => o[0]).join(" → ");
+  args.push(`<div class="arg"><span class="k">${esc(q.id)}</span><span>${q.type}</span><span class="v">${esc(what)}</span></div>`);
+}
+$("args").innerHTML = args.join("");
+const argEls = [...$("args").children];
+
+// Drex's answers: one bar per option (noul: the probability of yes).
+const bars = [];
+$("answers").innerHTML = CONFIG.questions.map((q) => {
+  const opts = q.type === "noul" ? [["yes", q.noul]] : q.options;
+  const best = q.type === "noul" ? "yes" : q.type === "choice" ? q.choice : q.level;  // score: the level Drex names
+  const label = q.type === "noul" ? `noul ${q.noul.toFixed(3)}` : q.type === "choice" ? `choice ${q.choice}` : `score ${q.score.toFixed(2)} (${q.level})`;
+  return `<div class="q"><div class="qh mono"><span class="id">${esc(q.id)}</span><span class="ty">${label}</span></div>` +
+    opts.map((o) => `<div class="opt mono${o[0] === best ? " win" : ""}"><span>${esc(o[0])}</span><span class="track"><span class="fill" style="display:block"></span></span><span class="num"></span></div>`).join("") + `</div>`;
+}).join("");
+const qEls = [...$("answers").children];
+CONFIG.questions.forEach((q, i) => {
+  const opts = q.type === "noul" ? [["yes", q.noul]] : q.options;
+  [...qEls[i].querySelectorAll(".opt")].forEach((el, j) => bars.push({ q: i, v: opts[j][1], fill: el.querySelector(".fill"), num: el.querySelector(".num") }));
+});
+
+// The timeline, in seconds.
+const TYPE = 42, REPLY_TYPE = 70;
+const T_PROMPT = 0.4, T_PROMPT_END = T_PROMPT + CONFIG.prompt.length / TYPE;
+const T_CALL = T_PROMPT_END + 0.45, T_ARG = 0.16;
+const T_ASK = T_CALL + 0.2 + argEls.length * T_ARG + 0.15;
+const T_ANSWER = T_ASK + 0.75, T_Q = 0.55;
+const T_DONE = T_ANSWER + CONFIG.questions.length * T_Q + 0.25;
+const T_REPLY = T_DONE + 0.5, T_REPLY_END = T_REPLY + CONFIG.reply.length / REPLY_TYPE;
+const END = T_REPLY_END + 3.2, POSTER = 2.6;
+
+function show(el, p) { el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * 6}px)`; }
+
+function render(t) {
+  const blink = Math.floor(t * 2) % 2 === 0;
+  const typed = Math.floor(clamp((t - T_PROMPT) / (T_PROMPT_END - T_PROMPT)) * CONFIG.prompt.length);
+  $("prompt").textContent = CONFIG.prompt.slice(0, typed);
+  $("c1").style.visibility = t < T_CALL && (t < T_PROMPT_END || blink) ? "visible" : "hidden";
+
+  show($("call"), ease(seg(t, T_CALL, T_CALL + 0.25)));
+  argEls.forEach((el, i) => show(el, ease(seg(t, T_CALL + 0.2 + i * T_ARG, T_CALL + 0.2 + (i + 1) * T_ARG))));
+  const spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+  $("tick").textContent = t < T_ASK ? " " : t < T_DONE ? spin[Math.floor(t * 12) % spin.length] : "✓";
+
+  $("wait").textContent = t >= T_ASK && t < T_ANSWER ? "asking drex-latest.".repeat(1 + (Math.floor(t * 6) % 3)) : "";
+  const chomping = t >= T_ASK && t < T_ANSWER + CONFIG.questions.length * T_Q;
+  const mouth = chomping && Math.floor(t / 0.14) % 2 === 0;
+  open.style.display = mouth ? "" : "none"; shut.style.display = mouth ? "none" : "";
+
+  qEls.forEach((el, i) => show(el, ease(seg(t, T_ANSWER + i * T_Q, T_ANSWER + i * T_Q + 0.2))));
+  for (const b of bars) {
+    const p = ease(seg(t, T_ANSWER + b.q * T_Q + 0.1, T_ANSWER + b.q * T_Q + 0.1 + 0.6));
+    b.fill.style.width = (100 * b.v * p).toFixed(2) + "%";
+    b.num.textContent = (b.v * p).toFixed(3);
+  }
+
+  show($("result"), ease(seg(t, T_DONE, T_DONE + 0.25)));
+  const r = Math.floor(clamp((t - T_REPLY) / (T_REPLY_END - T_REPLY)) * CONFIG.reply.length);
+  show($("replybox"), t >= T_REPLY ? 1 : 0);
+  $("reply").textContent = CONFIG.reply.slice(0, r);
+  $("c2").style.visibility = t >= T_REPLY && (t < T_REPLY_END || blink) ? "visible" : "hidden";
+}
+$("result").innerHTML = `← <b>${esc(CONFIG.model)}</b> answered in ${Math.round(CONFIG.ms)} ms · ${esc(CONFIG.request_id.slice(0, 16))}…`;
+
+// Fit the two panels, the footer and the page to the finished frame.
+render(END);
+const h = Math.max(document.querySelector(".term .body").scrollHeight + 32, document.querySelector(".panel").scrollHeight) + 18;
+document.querySelector(".term").style.height = document.querySelector(".panel").style.height = h + "px";
+const HEIGHT = 206 + h + 76;
+document.querySelector(".foot").style.top = 206 + h + 26 + "px";
+document.documentElement.style.height = document.body.style.height = HEIGHT + "px";
+window.render = render; window.END = END; window.POSTER = POSTER; window.HEIGHT = HEIGHT;
+const still = new URLSearchParams(location.search).get("t");
+if (still !== null) render(parseFloat(still));
+else { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % END); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>
