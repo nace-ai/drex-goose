@@ -20,3 +20,11 @@ test("the README's goose:// link installs this package with npx", () => {
   assert.equal(params.get("id"), "drex");
   assert.deepEqual(params.getAll("env"), ["DREX_API_KEY=Your Nace API key"]);
 });
+
+test("server.json names this package and version, as the MCP Registry requires", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const server = JSON.parse(read("server.json"));
+  assert.equal(pkg.mcpName, server.name);
+  assert.equal(server.version, pkg.version);
+  assert.deepEqual([server.packages[0].identifier, server.packages[0].version], [pkg.name, pkg.version]);
+});

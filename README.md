@@ -1,6 +1,6 @@
 <a href="https://nace.ai"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.gif">
-  <img src="docs/assets/hero-light.gif" alt="Drex for Goose, by Nace.AI: decisions your agent can branch on. Animated: the user tells Goose a prod migration failed halfway. The model calls drex_decide with the deploy log as state and two questions, and Drex answers in 196 ms: next_action, page the on-call DBA at 0.680; severity, a score of 2.58 (critical). Each answer is a bar per option. The session is scripted; Drex's numbers are a real drex-max-v2 response.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nace-ai/drex-goose/main/docs/assets/hero-dark.gif">
+  <img src="https://raw.githubusercontent.com/nace-ai/drex-goose/main/docs/assets/hero-light.gif" alt="Drex for Goose, by Nace.AI: decisions your agent can branch on. Animated: the user tells Goose a prod migration failed halfway. The model calls drex_decide with the deploy log as state and two questions, and Drex answers in 196 ms: next_action, page the on-call DBA at 0.680; severity, a score of 2.58 (critical). Each answer is a bar per option. The session is scripted; Drex's numbers are a real drex-max-v2 response.">
 </picture></a>
 
 [![Discord: nace-ai](https://img.shields.io/badge/-nace--ai-0c9c78?labelColor=12120f&style=flat-square&logo=discord&logoColor=white)](https://discord.com/invite/nace-ai)
@@ -95,6 +95,10 @@ its own channel.
 npm test                                                  # no dependencies to install
 goose session --with-extension "node $PWD/server.mjs"     # use this checkout in Goose
 ```
+
+To release, bump `version` in `package.json` and both versions in `server.json` (a test checks they match), run
+`npm publish`, then `mcp-publisher publish` to update the [MCP Registry](https://registry.modelcontextprotocol.io) entry
+`ai.nace/drex-goose`.
 
 ## Support
 
