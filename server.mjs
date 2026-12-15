@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // drex_decide as a stdio MCP server. Node 20+, no dependencies.
-// The name and version it sends in X-Nace-Client come from the package.json next to this file.
+// The name and version it sends in X-Nace-Client come from the package.json next to this file. X-Nace-Agent is the
+// name the MCP host gives itself (clientInfo.name), so Drex can tell which agent ran the call.
 import { readFileSync, realpathSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,13 @@ const TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 2;
 const MAX_RETRY_AFTER_MS = 60_000;
 const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+let hostAgent = null; // one stdio server serves one host
+
+/** An MCP host's name as an X-Nace-Agent value: letters, digits and ._@+- only, at most 64; null when none is left. */
+export function agentName(name) {
+  if (typeof name !== "string") return null;
+  return name.replace(/[^\w.@+-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || null;
+}
 
 export const TOOL = {
   name: "drex_decide",
@@ -154,6 +162,7 @@ export async function decide(input, opts = {}) {
     const doFetch = opts.fetch ?? fetch;
     const sleep = opts.sleep ?? sleepFor;
     const body = JSON.stringify({ model, state: input.state, questions: input.questions });
+    const agent = "agent" in opts ? opts.agent : hostAgent;
 
     const attempt = async () => {
       const timeout = AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS);
@@ -169,6 +178,7 @@ export async function decide(input, opts = {}) {
             Authorization: `Bearer ${key}`,
             "X-Nace-Client": CLIENT_ID,
             "User-Agent": CLIENT_ID,
+            ...(agent && { "X-Nace-Agent": agent }),
           },
           body,
           signal,
@@ -221,6 +231,9 @@ export async function handle(msg, opts = {}) {
   const reply = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
   const fail = (code, message) => ({ jsonrpc: "2.0", id: msg.id ?? null, error: { code, message } });
   if (!isObject(msg) || typeof msg.method !== "string") return fail(-32600, "Invalid request");
+  // The host names itself in initialize, or in _meta on newer protocol versions.
+  const info = msg.params?.clientInfo ?? msg.params?._meta?.["io.modelcontextprotocol/clientInfo"];
+  if (typeof info?.name === "string") hostAgent = agentName(info.name);
   if (msg.id === undefined) return null;
   switch (msg.method) {
     case "initialize": {
