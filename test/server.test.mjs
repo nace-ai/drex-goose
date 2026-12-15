@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createInterface } from "node:readline";
 import { after, before, test } from "node:test";
-import { CLIENT_ID, decide, handle, summarize, validate } from "../server.mjs";
+import { CLIENT_ID, agentName, decide, handle, summarize, validate } from "../server.mjs";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
@@ -59,6 +59,27 @@ for (const name of ["noul", "choice", "score", "mixed"]) {
     assert.equal(call.headers["user-agent"], CLIENT_ID);
   });
 }
+
+test("X-Nace-Agent is the name the MCP host gave in initialize, and absent before", async () => {
+  const response = fixture("noul.response");
+  replies.push({ status: 200, body: JSON.stringify(response) }, { status: 200, body: JSON.stringify(response) });
+  seen.length = 0;
+  await decide(fixture("noul.request"), { env: env(), agent: null });
+  const init = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "goose-cli", version: "1.63.0" } };
+  await handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: init });
+  await decide(fixture("noul.request"), { env: env() });
+  assert.equal(seen[0].headers["x-nace-agent"], undefined);
+  assert.equal(seen[1].headers["x-nace-agent"], "goose-cli");
+});
+
+test("agentName keeps a header-safe name", () => {
+  assert.equal(agentName("gemini-cli-mcp-client"), "gemini-cli-mcp-client");
+  assert.equal(agentName("Claude Desktop"), "Claude-Desktop");
+  assert.equal(agentName("évil\r\nX-Other: 1"), "vil-X-Other-1");
+  assert.equal(agentName("x".repeat(100)).length, 64);
+  assert.equal(agentName("   "), null);
+  assert.equal(agentName(undefined), null);
+});
 
 test("summary line", () => {
   assert.equal(

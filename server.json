@@ -1,0 +1,47 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.nace/drex-goose",
+  "title": "Drex for Goose",
+  "description": "drex_decide: calibrated yes/no, pick-one and score decisions from Drex, Nace's decision model.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/nace-ai/drex-goose",
+  "icons": [
+    {
+      "src": "https://console.nace.ai/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/nace-ai/drex-goose",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@nace-ai/drex-goose",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "DREX_API_KEY",
+          "description": "Your Nace API key: sign in at https://console.nace.ai/dashboard and create one under API Keys.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "DREX_MODEL",
+          "description": "Drex model id. Defaults to drex-latest.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

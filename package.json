@@ -1,15 +1,38 @@
 {
   "name": "@nace-ai/drex-goose",
   "version": "0.1.0",
+  "mcpName": "ai.nace/drex-goose",
   "description": "Goose extension (stdio MCP server) that adds drex_decide, a tool the model calls to get calibrated decisions from Drex.",
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=20.3" },
-  "bin": { "drex-goose": "server.mjs" },
-  "files": ["server.mjs", "LICENSE", "README.md"],
-  "keywords": ["goose", "mcp", "drex", "nace", "decision", "agent"],
+  "engines": {
+    "node": ">=20.3"
+  },
+  "bin": {
+    "drex-goose": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "goose",
+    "mcp",
+    "drex",
+    "nace",
+    "decision",
+    "agent"
+  ],
   "homepage": "https://github.com/nace-ai/drex-goose",
-  "repository": { "type": "git", "url": "git+https://github.com/nace-ai/drex-goose.git" },
-  "publishConfig": { "access": "public" },
-  "scripts": { "test": "node --test" }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nace-ai/drex-goose.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
 }
